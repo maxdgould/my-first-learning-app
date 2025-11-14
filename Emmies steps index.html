@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My First Learning App</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for simple sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <style>
+        /* Custom font and scrollbar hiding */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        /* Hide scrollbars for a cleaner, app-like feel */
+        ::-webkit-scrollbar { display: none; }
+        body { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Custom styling for the large category cards */
+        .category-card {
+            transform: translateY(0);
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+        .category-card:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+        }
+        .shape-display {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            border-radius: 8px;
+            border: 5px solid #4f46e5;
+            background-color: #a5b4fc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px; /* Important for big emojis/shapes */
+            font-weight: 900;
+        }
+
+        /* Custom shape styles for the buttons */
+        .shape-option {
+            width: 100px;
+            height: 100px;
+            background-color: transparent; /* Use Tailwind for specific colors */
+            transition: all 0.15s ease-in-out;
+            border: 4px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        .shape-circle { border-radius: 50%; background-color: #f87171; }
+        .shape-square { border-radius: 8px; background-color: #34d399; }
+        
+        /* Triangle is trickier, use CSS pseudo-elements for a clean look */
+        .shape-triangle-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .shape-triangle {
+            width: 0;
+            height: 0;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 90px solid #60a5fa; /* Blue color */
+            transform: translateY(-5px); /* Center it visually */
+        }
+
+        /* Star (Simple polygon approximation) */
+        .shape-star {
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            background-color: #facc15; /* Yellow color */
+            width: 90px;
+            height: 90px;
+        }
+
+        /* Button appearance */
+        .shape-button {
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        .shape-button:hover {
+            box-shadow: 0 8px 12px rgba(0,0,0,0.2);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-indigo-50 min-h-screen flex flex-col">
+
+    <!-- Main App Container -->
+    <div id="app" class="flex-grow p-4 md:p-8">
+        <!-- Top Header Bar -->
+        <header class="bg-white p-4 rounded-xl shadow-lg flex justify-between items-center mb-6 md:mb-10">
+            <div class="flex items-center">
+                <!-- AVATAR DISPLAY - Clickable to open selector -->
+                <div id="avatar-display" 
+                    class="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center text-white text-2xl font-black mr-4 cursor-pointer transition-all hover:scale-110"
+                    onclick="handleCategorySelect('avatar-selector')"
+                    role="button"
+                    aria-label="Change Avatar"
+                >
+                    <!-- Content injected by JS -->
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold text-gray-800">Welcome Little Learner!</h1>
+                    <p class="text-sm text-gray-500">Let's play and learn!</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="flex space-x-2">
+                    <!-- Simple score/badge system -->
+                    <span class="text-yellow-500 text-2xl" title="Stars Earned">⭐</span>
+                    <span id="star-count" class="text-lg font-bold text-gray-700">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-12 gap-6">
+
+            <!-- Left Sidebar (Weekly Goal / Activities List) -->
+            <aside class="col-span-12 md:col-span-3">
+                <div class="bg-white p-4 rounded-xl shadow-lg border-t-8 border-green-500">
+                    <h2 class="text-xl font-bold text-gray-800 mb-3">Today's Focus</h2>
+                    <div id="activity-list">
+                        <!-- Activities are injected here by JS -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center Content (Category Cards / Game Area) -->
+            <main class="col-span-12 md:col-span-9">
+                <div id="content-area" class="bg-white p-6 rounded-xl shadow-lg min-h-[50vh]">
+                    <div id="category-cards-view" class="flex flex-col md:flex-row space-y-6 md:space-y-0 md:space-x-6 justify-center items-center h-full">
+                        <!-- Category Cards are injected here by JS -->
+                    </div>
+                    
+                    <div id="game-view" class="hidden">
+                        <!-- Game content is injected here -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module">
+        // Global state and utility functions
+        let synth = null;
+        const MAX_SCORE = 10;
+        const DEFAULT_AVATAR = 'S.W.';
+
+        const AVAILABLE_AVATARS = [
+            '🦁', '🦄', '🦖', '🚀', '🤖', '👑', '🌈', '🐼'
+        ];
+
+        const state = {
+            currentCategory: 'home',
+            starCount: 0,
+            userAvatar: DEFAULT_AVATAR, // Default value, will be loaded from storage
+            colorGame: {
+                targetColor: null,
+                options: [],
+                score: 0
+            },
+            shapeGame: {
+                targetShape: null,
+                options: [],
+                score: 0
+            },
+            animalGame: {
+                targetAnimal: null,
+                options: [],
+                score: 0
+            },
+            countingGame: {
+                targetCount: 0,
+                options: [],
+                score: 0
+            }
+        };
+
+        const categories = [
+            { id: 'colors', title: 'Colors!', icon: '🎨', color: 'bg-red-500', hoverColor: 'hover:bg-red-600', description: 'Match the bright colors.' },
+            { id: 'shapes', title: 'Shapes!', icon: '🔺', color: 'bg-blue-500', hoverColor: 'hover:bg-blue-600', description: 'Find the circle and square.' },
+            { id: 'animals', title: 'Animals!', icon: '🦁', color: 'bg-yellow-500', hoverColor: 'hover:bg-yellow-600', description: 'Learn animal names and sounds.' },
+            { id: 'counting', title: 'Counting!', icon: '🔢', color: 'bg-green-500', hoverColor: 'hover:bg-green-600', description: 'Count objects up to 5.' },
+        ];
+
+        const activities = [
+            { id: 'act1', name: 'Hit 10 Colors!', completed: false, gameId: 'colors' }, 
+            { id: 'act2', name: 'Find 10 Shapes!', completed: false, gameId: 'shapes' },
+            { id: 'act3', name: 'Name 10 Animals!', completed: false, gameId: 'animals' },
+            { id: 'act4', name: 'Count 10 rounds!', completed: false, gameId: 'counting' },
+        ];
+
+        // --- STORAGE LOGIC (Using localStorage) ---
+        function loadAvatar() {
+            const savedAvatar = localStorage.getItem('userAvatar');
+            if (savedAvatar) {
+                state.userAvatar = savedAvatar;
+            }
+        }
+
+        function saveAvatar(avatar) {
+            state.userAvatar = avatar;
+            localStorage.setItem('userAvatar', avatar);
+            renderApp(); // Rerender to update the header and return to the main menu
+        }
+
+        // --- SOUND LOGIC ---
+        function initAudio() {
+            try {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 }
+                }).toDestination();
+            } catch (e) {
+                synth = { triggerAttackRelease: (note, duration, time, velocity) => console.log(`Playing note: ${note}`) };
+            }
+        }
+
+        function playCorrectSound() { synth.triggerAttackRelease(["C4", "E4", "G4"], "8n"); }
+        function playWrongSound() { synth.triggerAttackRelease("C3", "4n"); }
+        function playWinSound() { synth.triggerAttackRelease(["C5", "E5", "G5"], "4n"); }
+
+        // --- UTILITIES ---
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function showFeedback(message, type, callback) {
+            const color = type === 'win' ? 'bg-yellow-500' : (type === 'correct' ? 'bg-green-500' : 'bg-red-500');
+            const duration = type === 'win' ? 2000 : 1000;
+            const messageEl = document.createElement('div');
+            messageEl.textContent = message;
+            messageEl.className = `fixed inset-0 ${color} bg-opacity-90 flex items-center justify-center text-white text-6xl font-black z-50 transition-opacity duration-300`;
+            document.body.appendChild(messageEl);
+
+            setTimeout(() => {
+                document.body.removeChild(messageEl);
+                if (callback) callback();
+            }, duration);
+        }
+
+        // --- UI RENDERING ---
+
+        function updateStarCount() {
+            document.getElementById('star-count').textContent = state.starCount;
+        }
+
+        function renderActivityList() {
+            const listEl = document.getElementById('activity-list');
+            if (!listEl) return;
+            
+            listEl.innerHTML = activities.map(activity => `
+                <div class="flex items-center py-2 border-b last:border-b-0">
+                    <span class="text-xl ${activity.completed ? 'text-green-500' : 'text-gray-400'} mr-3">
+                        ${activity.completed ? '✅' : '⚪'}
+                    </span>
+                    <span class="text-base text-gray-700 font-medium">
+                        ${activity.name}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function renderCategoryCards() {
+            const container = document.getElementById('category-cards-view');
+            container.innerHTML = categories.map(cat => `
+                <div 
+                    id="card-${cat.id}"
+                    class="category-card w-full md:w-56 h-72 ${cat.color} ${cat.hoverColor} rounded-3xl p-6 text-white text-center flex flex-col items-center justify-center transition-all duration-300"
+                    onclick="handleCategorySelect('${cat.id}')"
+                    role="button"
+                    aria-label="Start ${cat.title} activity"
+                >
+                    <span class="text-7xl mb-4">${cat.icon}</span>
+                    <h3 class="text-3xl font-black mb-2">${cat.title}</h3>
+                    <p class="text-sm opacity-80">${cat.description}</p>
+                    <button class="mt-4 bg-white text-${cat.color.split('-')[1]}-500 font-bold py-2 px-6 rounded-full shadow-lg transition-all hover:scale-105">
+                        Start!
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- AVATAR SELECTION VIEW ---
+        function renderAvatarSelector() {
+            const gameView = document.getElementById('game-view');
+            gameView.innerHTML = `
+                <div class="text-center p-4">
+                    <button onclick="handleCategorySelect('home')" class="mb-6 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors flex items-center mx-auto">
+                        <span class="text-2xl mr-1">🏠</span>Back to Main Menu
+                    </button>
+                    <h2 class="text-4xl font-black text-purple-600 mb-8">Pick Your Avatar!</h2>
+                    <p class="text-lg text-gray-600 mb-8">Tap one to be your special icon!</p>
+                    
+                    <div class="grid grid-cols-4 gap-4 max-w-lg mx-auto">
+                        ${AVAILABLE_AVATARS.map(avatar => `
+                            <button
+                                class="w-20 h-20 text-5xl rounded-full bg-indigo-100 border-4 ${state.userAvatar === avatar ? 'border-purple-500 scale-110' : 'border-indigo-100'} shadow-lg transition-all duration-150 transform hover:scale-110 active:scale-95 flex items-center justify-center"
+                                onclick="saveAvatar('${avatar}')"
+                            >
+                                ${avatar}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        window.saveAvatar = saveAvatar; // Expose to global scope for button click
+
+        // --- GAME LOGIC: COLORS ---
+
+        const colorMap = {
+            red: 'bg-red-500', blue: 'bg-blue-500', green: 'bg-green-500', yellow: 'bg-yellow-500', purple: 'bg-purple-500', orange: 'bg-orange-500'
+        };
+        const allColors = Object.keys(colorMap);
+
+        function setupColorGame() {
+            const target = allColors[Math.floor(Math.random() * allColors.length)];
+            let options = [target];
+            while (options.length < 4) {
+                const randomColor = allColors[Math.floor(Math.random() * allColors.length)];
+                if (!options.includes(randomColor)) { options.push(randomColor); }
+            }
+            state.colorGame.targetColor = target;
+            state.colorGame.options = shuffle(options);
+            renderColorGame();
+        }
+
+        function renderColorGame() {
+            const targetColor = state.colorGame.targetColor;
+            const options = state.colorGame.options;
+            const gameView = document.getElementById('game-view');
+            
+            gameView.innerHTML = `
+                <div class="text-center mb-8">
+                    <button onclick="handleCategorySelect('home')" class="mb-4 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors flex items-center mx-auto">
+                        <span class="text-2xl mr-1">🏠</span>Back to Categories
+                    </button>
+                    <h2 class="text-4xl font-black text-gray-800 mb-2">Find the <span class="${colorMap[targetColor].replace('-500', '-700')} text-white p-1 rounded">${targetColor.toUpperCase()}</span>!</h2>
+                    <p class="text-lg text-gray-600">Tap the color that matches the word above.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6 max-w-lg mx-auto">
+                    ${options.map(color => `
+                        <button
+                            class="p-8 h-40 ${colorMap[color]} rounded-3xl text-white text-2xl font-bold uppercase shadow-xl transition-all duration-150 transform hover:scale-105 active:scale-95 flex items-center justify-center"
+                            onclick="handleColorGuess('${color}')"
+                            role="button"
+                            aria-label="${color}"
+                        >
+                            <!-- Large clickable area for easy tapping -->
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="mt-8 text-center text-2xl font-bold text-green-600">
+                    Score: ${state.colorGame.score} / ${MAX_SCORE}
+                </div>
+            `;
+        }
+
+        window.handleColorGuess = function(guessedColor) {
+            const targetColor = state.colorGame.targetColor;
+
+            if (guessedColor === targetColor) {
+                state.starCount++;
+                state.colorGame.score++;
+                updateStarCount();
+
+                if (state.colorGame.score >= MAX_SCORE) {
+                    playWinSound();
+                    activities.find(a => a.gameId === 'colors').completed = true;
+                    state.colorGame.score = 0;
+                    renderActivityList();
+                    showFeedback("YOU WON! 🏆", 'win', () => handleCategorySelect('home'));
+                } else {
+                    playCorrectSound();
+                    showFeedback("Yay! You got it!", 'correct', setupColorGame);
+                }
+
+            } else {
+                playWrongSound();
+                showFeedback("Oops! Try again.", 'wrong', renderColorGame);
+            }
+        }
+
+        // --- GAME LOGIC: SHAPES ---
+
+        const shapeMap = {
+            circle: { name: 'Circle', cssClass: 'shape-circle' },
+            square: { name: 'Square', cssClass: 'shape-square' },
+            triangle: { name: 'Triangle', cssClass: 'shape-triangle-container', childHtml: '<div class="shape-triangle"></div>' },
+            star: { name: 'Star', cssClass: 'shape-star' }
+        };
+        const allShapes = Object.keys(shapeMap);
+
+        function setupShapeGame() {
+            const target = allShapes[Math.floor(Math.random() * allShapes.length)];
+            let options = [target];
+            while (options.length < 4) {
+                const randomShape = allShapes[Math.floor(Math.random() * allShapes.length)];
+                if (!options.includes(randomShape)) { options.push(randomShape); }
+            }
+            state.shapeGame.targetShape = target;
+            state.shapeGame.options = shuffle(options);
+            renderShapeGame();
+        }
+
+        // Helper function to get the inner HTML for a shape button (small, for options)
+        function getShapeButtonContent(shapeKey) {
+            const shape = shapeMap[shapeKey];
+            if (shape.childHtml) {
+                // For complex shapes like triangle (uses child element)
+                return `<div class="${shape.cssClass}">${shape.childHtml}</div>`;
+            } else {
+                // For simple shapes (circle, square, star)
+                return `<div class="shape-option ${shape.cssClass}"></div>`;
+            }
+        }
+
+        function renderShapeGame() {
+            const targetShape = state.shapeGame.targetShape;
+            const options = state.shapeGame.options;
+            const gameView = document.getElementById('game-view');
+            
+            // Helper to render the large target shape visually
+            const getLargeTargetShapeContent = (shapeKey) => {
+                // These dimensions are chosen to fill the 150x150 shape-display box nicely
+                switch (shapeKey) {
+                    case 'circle':
+                        return `<div class="w-[120px] h-[120px] rounded-full bg-red-500 shadow-xl"></div>`;
+                    case 'square':
+                        return `<div class="w-[120px] h-[120px] rounded-xl bg-green-500 shadow-xl"></div>`;
+                    case 'triangle':
+                        // Custom CSS for large triangle
+                        return `<div style="
+                            width: 0;
+                            height: 0;
+                            border-left: 60px solid transparent;
+                            border-right: 60px solid transparent;
+                            border-bottom: 110px solid #3b82f6; /* Blue */
+                            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                            transform: translateY(10px); /* Center vertically */
+                        "></div>`;
+                    case 'star':
+                        // Custom CSS for large star (using existing clip-path)
+                        return `<div style="
+                            width: 110px;
+                            height: 110px;
+                            background-color: #facc15; /* Yellow */
+                            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+                            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                        "></div>`;
+                    default:
+                        return '';
+                }
+            };
+            
+            gameView.innerHTML = `
+                <div class="text-center mb-8">
+                    <button onclick="handleCategorySelect('home')" class="mb-4 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors flex items-center mx-auto">
+                        <span class="text-2xl mr-1">🏠</span>Back to Categories
+                    </button>
+                    
+                    <h2 class="text-4xl font-black text-gray-800 mb-6">Which shape matches this one?</h2>
+                    
+                    <!-- Target Shape Display (Visual only) -->
+                    <div class="shape-display !bg-indigo-100 !border-indigo-600 mb-8 p-4">
+                        ${getLargeTargetShapeContent(targetShape)}
+                    </div>
+                    
+                    <p class="text-lg text-gray-600 mt-4">Tap the one that looks the same.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto">
+                    ${options.map(shape => `
+                        <button
+                            class="shape-button p-4 h-32 flex items-center justify-center bg-white"
+                            onclick="handleShapeGuess('${shape}')"
+                            role="button"
+                            aria-label="${shape}"
+                        >
+                            ${getShapeButtonContent(shape)}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="mt-8 text-center text-2xl font-bold text-green-600">
+                    Score: ${state.shapeGame.score} / ${MAX_SCORE}
+                </div>
+            `;
+        }
+
+        window.handleShapeGuess = function(guessedShape) {
+            const targetShape = state.shapeGame.targetShape;
+
+            if (guessedShape === targetShape) {
+                state.starCount++;
+                state.shapeGame.score++;
+                updateStarCount();
+
+                if (state.shapeGame.score >= MAX_SCORE) {
+                    playWinSound();
+                    activities.find(a => a.gameId === 'shapes').completed = true;
+                    state.shapeGame.score = 0;
+                    renderActivityList();
+                    showFeedback("Amazing! You know your shapes! 🥳", 'win', () => handleCategorySelect('home'));
+                } else {
+                    playCorrectSound();
+                    showFeedback("Good job!", 'correct', setupShapeGame);
+                }
+
+            } else {
+                playWrongSound();
+                showFeedback("Nope! Try again.", 'wrong', renderShapeGame);
+            }
+        }
+
+        // --- GAME LOGIC: ANIMALS (NOW VISUAL MATCHING) ---
+
+        const animalMap = {
+            dog: { icon: '🐶', name: 'Dog' },
+            cat: { icon: '🐱', name: 'Cat' },
+            cow: { icon: '🐄', name: 'Cow' },
+            lion: { icon: '🦁', name: 'Lion' }
+        };
+        const allAnimals = Object.keys(animalMap);
+
+        function setupAnimalGame() {
+            const target = allAnimals[Math.floor(Math.random() * allAnimals.length)];
+            let options = [target];
+            while (options.length < 4) {
+                const randomAnimal = allAnimals[Math.floor(Math.random() * allAnimals.length)];
+                if (!options.includes(randomAnimal)) { options.push(randomAnimal); }
+            }
+            state.animalGame.targetAnimal = target;
+            state.animalGame.options = shuffle(options);
+            renderAnimalGame();
+        }
+
+        function renderAnimalGame() {
+            const targetAnimal = state.animalGame.targetAnimal;
+            const options = state.animalGame.options;
+            const gameView = document.getElementById('game-view');
+            
+            gameView.innerHTML = `
+                <div class="text-center mb-8">
+                    <button onclick="handleCategorySelect('home')" class="mb-4 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors flex items-center mx-auto">
+                        <span class="text-2xl mr-1">🏠</span>Back to Categories
+                    </button>
+                    <h2 class="text-4xl font-black text-gray-800 mb-6">Which animal matches this one?</h2>
+                    
+                    <!-- Target Animal Display (Big Emoji) -->
+                    <div class="shape-display !bg-yellow-100 !border-yellow-600">
+                        ${animalMap[targetAnimal].icon}
+                    </div>
+                    
+                    <p class="text-lg text-gray-600 mt-4">Tap the one that looks the same.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto">
+                    ${options.map(animal => `
+                        <!-- Visual Matching Option Button -->
+                        <button
+                            class="p-4 h-32 bg-yellow-100 rounded-xl text-5xl font-bold shadow-lg transition-all duration-150 transform hover:scale-105 active:scale-95 flex items-center justify-center"
+                            onclick="handleAnimalGuess('${animal}')"
+                            role="button"
+                            aria-label="${animalMap[animal].name}"
+                        >
+                            ${animalMap[animal].icon}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="mt-8 text-center text-2xl font-bold text-green-600">
+                    Score: ${state.animalGame.score} / ${MAX_SCORE}
+                </div>
+            `;
+        }
+
+        window.handleAnimalGuess = function(guessedAnimal) {
+            const targetAnimal = state.animalGame.targetAnimal;
+
+            if (guessedAnimal === targetAnimal) {
+                state.starCount++;
+                state.animalGame.score++;
+                updateStarCount();
+
+                if (state.animalGame.score >= MAX_SCORE) {
+                    playWinSound();
+                    activities.find(a => a.gameId === 'animals').completed = true;
+                    state.animalGame.score = 0;
+                    renderActivityList();
+                    showFeedback("ROAR! You know your animals! 🥳", 'win', () => handleCategorySelect('home'));
+                } else {
+                    playCorrectSound();
+                    showFeedback("That's right!", 'correct', setupAnimalGame);
+                }
+
+            } else {
+                playWrongSound();
+                showFeedback("Not quite. Keep trying!", 'wrong', renderAnimalGame);
+            }
+        }
+        
+        // --- GAME LOGIC: COUNTING ---
+
+        const countingObjects = '🍎'; // Using apple emoji for counting
+
+        function setupCountingGame() {
+            // Target is a small number (1 to 5) for 3-year-old focus
+            const target = Math.floor(Math.random() * 5) + 1;
+            
+            let options = [target];
+            // Generate distractors (nearby numbers, up to 5)
+            while (options.length < 4) {
+                let distractor;
+                // Ensure distractor is between 1 and 5 and not already in options
+                do {
+                    distractor = Math.floor(Math.random() * 5) + 1;
+                } while (options.includes(distractor));
+                options.push(distractor);
+            }
+            
+            state.countingGame.targetCount = target;
+            state.countingGame.options = shuffle(options);
+            renderCountingGame();
+        }
+
+        function renderCountingGame() {
+            const targetCount = state.countingGame.targetCount;
+            const options = state.countingGame.options;
+            const gameView = document.getElementById('game-view');
+            
+            // Create the string of objects (e.g., '🍎🍎🍎')
+            const objectString = countingObjects.repeat(targetCount);
+            
+            gameView.innerHTML = `
+                <div class="text-center mb-8">
+                    <button onclick="handleCategorySelect('home')" class="mb-4 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors flex items-center mx-auto">
+                        <span class="text-2xl mr-1">🏠</span>Back to Categories
+                    </button>
+                    <h2 class="text-4xl font-black text-gray-800 mb-6">How many apples do you see?</h2>
+                    
+                    <!-- Display the objects to count -->
+                    <div class="shape-display !bg-green-100 !border-green-600 p-4">
+                        <span class="text-6xl tracking-widest">${objectString}</span>
+                    </div>
+                    
+                    <p class="text-lg text-gray-600 mt-4">Tap the correct number.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto">
+                    ${options.map(count => `
+                        <!-- Number Option Button -->
+                        <button
+                            class="p-4 h-32 bg-green-100 rounded-xl text-5xl font-extrabold text-green-700 shadow-lg transition-all duration-150 transform hover:scale-105 active:scale-95 flex items-center justify-center"
+                            onclick="handleCountingGuess(${count})"
+                            role="button"
+                            aria-label="Number ${count}"
+                        >
+                            ${count}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="mt-8 text-center text-2xl font-bold text-green-600">
+                    Score: ${state.countingGame.score} / ${MAX_SCORE}
+                </div>
+            `;
+        }
+
+        window.handleCountingGuess = function(guessedCount) {
+            const targetCount = state.countingGame.targetCount;
+
+            if (guessedCount === targetCount) {
+                state.starCount++;
+                state.countingGame.score++;
+                updateStarCount();
+
+                if (state.countingGame.score >= MAX_SCORE) {
+                    playWinSound();
+                    activities.find(a => a.gameId === 'counting').completed = true;
+                    state.countingGame.score = 0;
+                    renderActivityList();
+                    showFeedback("Great Counting! Goal Reached! 🥳", 'win', () => handleCategorySelect('home'));
+                } else {
+                    playCorrectSound();
+                    showFeedback("One, two, three! You got it!", 'correct', setupCountingGame);
+                }
+
+            } else {
+                playWrongSound();
+                showFeedback("Try again! Count the apples carefully.", 'wrong', renderCountingGame);
+            }
+        }
+
+
+        // --- APPLICATION FLOW ---
+
+        function renderApp() {
+            updateStarCount();
+            renderActivityList();
+
+            const cardsView = document.getElementById('category-cards-view');
+            const gameView = document.getElementById('game-view');
+
+            const avatarDisplayEl = document.getElementById('avatar-display');
+            if (avatarDisplayEl) {
+                // Check if the avatar is an emoji (length > 2 usually indicates emoji rendering) or just initials.
+                if (state.userAvatar.length > 2 || state.userAvatar !== DEFAULT_AVATAR) {
+                    avatarDisplayEl.innerHTML = `<span class="text-4xl">${state.userAvatar}</span>`;
+                } else {
+                    avatarDisplayEl.innerHTML = state.userAvatar; // Display initials
+                }
+            }
+            
+            if (state.currentCategory === 'home') {
+                cardsView.classList.remove('hidden');
+                gameView.classList.add('hidden');
+                renderCategoryCards();
+            } else if (state.currentCategory === 'colors') {
+                cardsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                setupColorGame();
+            } else if (state.currentCategory === 'shapes') {
+                cardsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                setupShapeGame();
+            } else if (state.currentCategory === 'animals') {
+                cardsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                setupAnimalGame();
+            } else if (state.currentCategory === 'counting') { // NEW CONDITION
+                cardsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                setupCountingGame();
+            } else if (state.currentCategory === 'avatar-selector') {
+                cardsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                renderAvatarSelector();
+            }
+        }
+
+        window.handleCategorySelect = function(categoryId) {
+            state.currentCategory = categoryId;
+            renderApp();
+        }
+
+        // Initialize the app on window load
+        window.onload = function() {
+            document.body.addEventListener('click', () => {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+            }, { once: true });
+            
+            initAudio();
+            loadAvatar(); // Load the saved avatar
+            renderApp();
+            
+            // If no avatar has been set, direct them to the selector first
+            if (state.userAvatar === DEFAULT_AVATAR) {
+                handleCategorySelect('avatar-selector');
+            }
+        }
+    </script>
+</body>
+</html>
